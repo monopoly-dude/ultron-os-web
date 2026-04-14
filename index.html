@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultron-OS en tu iPhone 13</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            max-width: 900px;
+            width: 100%;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .info-box {
+            background: #f0f4ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+        
+        .info-box strong {
+            color: #667eea;
+        }
+        
+        #emulator {
+            width: 100%;
+            height: 500px;
+            border: 2px solid #ddd;
+            background: black;
+            border-radius: 8px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        
+        button:hover {
+            background: #764ba2;
+        }
+        
+        button:active {
+            transform: scale(0.98);
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .status.loading {
+            color: #667eea;
+        }
+        
+        .status.ready {
+            color: #28a745;
+        }
+        
+        .status.error {
+            color: #dc3545;
+        }
+        
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            #emulator {
+                height: 400px;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+            
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖥️ Ultron-OS</h1>
+            <p>Sistema Operativo x86 ejecutándose en tu navegador</p>
+        </div>
+        
+        <div class="content">
+            <div class="info-box">
+                <strong>ℹ️ Información:</strong> Estás viendo Ultron-OS, un kernel de sistema operativo diseñado con Programación Orientada a Objetos (OOP). Compilado en x86 y ejecutado mediante emulación en JavaScript.
+            </div>
+            
+            <div id="emulator"></div>
+            
+            <div class="controls">
+                <button onclick="startEmulator()">▶️ Iniciar</button>
+                <button onclick="stopEmulator()">⏹️ Detener</button>
+                <button onclick="resetEmulator()">🔄 Reiniciar</button>
+            </div>
+            
+            <div id="status" class="status loading">
+                ⏳ Cargando emulador... Por favor espera.
+            </div>
+        </div>
+    </div>
+
+    <script src="libv86.js"></script>
+    <script>
+        let emulator = null;
+        const emulatorElement = document.getElementById('emulator');
+        const statusElement = document.getElementById('status');
+        
+        async function startEmulator() {
+            if (emulator) {
+                emulator.run();
+                updateStatus('Emulador ejecutándose...', 'ready');
+                return;
+            }
+            
+            updateStatus('Inicializando emulador...', 'loading');
+            
+            try {
+                emulator = new V86({
+                    screen_container: emulatorElement,
+                    bios: {
+                        url: 'bios.bin'
+                    },
+                    vga_bios: {
+                        url: 'vgabios.bin'
+                    },
+                    kernel: {
+                        url: 'ultron.bin'
+                    },
+                    memory: {
+                        size: 32 * 1024 * 1024 // 32 MB
+                    },
+                    autostart: true,
+                    filesystem: {}
+                });
+                
+                emulator.add_listener('emulator-ready', function() {
+                    updateStatus('✅ Ultron-OS está listo. El kernel se está ejecutando...', 'ready');
+                });
+                
+                emulator.add_listener('emulator-stopped', function() {
+                    updateStatus('⏹️ Emulador detenido.', 'error');
+                });
+                
+            } catch (error) {
+                updateStatus('❌ Error: ' + error.message, 'error');
+                console.error('Error al iniciar emulador:', error);
+            }
+        }
+        
+        function stopEmulator() {
+            if (emulator) {
+                emulator.stop();
+                updateStatus('⏹️ Emulador detenido.', 'error');
+            }
+        }
+        
+        function resetEmulator() {
+            if (emulator) {
+                emulator.stop();
+                emulator = null;
+            }
+            emulatorElement.innerHTML = '';
+            updateStatus('🔄 Reiniciando...', 'loading');
+            setTimeout(startEmulator, 500);
+        }
+        
+        function updateStatus(message, className) {
+            statusElement.textContent = message;
+            statusElement.className = 'status ' + className;
+        }
+        
+        // Iniciar automáticamente cuando la página carga
+        window.addEventListener('load', function() {
+            setTimeout(startEmulator, 500);
+        });
+    </script>
+</body>
+</html>
